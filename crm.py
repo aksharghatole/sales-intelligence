@@ -61,12 +61,22 @@ def list_contacts(account: str | None = None) -> list[dict[str, Any]]:
     return sorted(contacts, key=lambda item: item.get("updated_at", ""), reverse=True)
 
 
+def _spreadsheet_safe(value: Any) -> Any:
+    """Prefix formula-like text so spreadsheet apps treat exported cells as data."""
+    if isinstance(value, str) and value.lstrip(" \\t\\r\\n").startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 def records_to_csv(records: list[dict[str, Any]], fields: list[str]) -> str:
-    """Serialize CRM records with stable columns for spreadsheet import/export."""
+    """Serialize CRM records with stable columns and formula-safe cell values."""
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
-    writer.writerows({field: record.get(field, "") for field in fields} for record in records)
+    writer.writerows(
+        {field: _spreadsheet_safe(record.get(field, "")) for field in fields}
+        for record in records
+    )
     return output.getvalue()
 
 
