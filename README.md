@@ -22,3 +22,6 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 streamlit run app.py
+```
+
+Then open the local Streamlit URL shown in the terminal (usually http://localhost:8501). Keep API keys and other credentials in your local `.env` file; do not commit that file.
