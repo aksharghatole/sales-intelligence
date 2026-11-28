@@ -63,7 +63,7 @@ def list_contacts(account: str | None = None) -> list[dict[str, Any]]:
 
 def _spreadsheet_safe(value: Any) -> Any:
     """Prefix formula-like text so spreadsheet apps treat exported cells as data."""
-    if isinstance(value, str) and value.lstrip(" \\t\\r\\n").startswith(("=", "+", "-", "@")):
+    if isinstance(value, str) and value.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
         return "'" + value
     return value
 
