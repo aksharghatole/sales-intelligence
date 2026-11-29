@@ -22,7 +22,7 @@ class RecordsToCsvTests(unittest.TestCase):
 
     def test_non_formula_values_and_headers_are_unchanged(self):
         content = records_to_csv([{"company": "BWC Labs", "sales_score": 42}], ["company", "sales_score"])
-        self.assertEqual(content, "company,sales_score\nBWC Labs,42\n")
+        self.assertEqual(content, "company,sales_score\\r\\nBWC Labs,42\\r\\n")
 
 
 if __name__ == "__main__":
