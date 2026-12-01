@@ -5,6 +5,12 @@ import re
 from data import Confidence, Opportunity, Qualification, ResearchResult, TriState, LandscapeStatus
 
 
+def _overall_opportunity_score(greenfield_points: int, buying_points: int, engineering_points: int) -> int:
+    """Normalize the 35-point opportunity subscore onto the documented 100-point scale."""
+    raw_score = max(0, min(35, greenfield_points + buying_points + engineering_points))
+    return round(raw_score * 100 / 35)
+
+
 def _opportunity(score: int) -> Opportunity:
     if score >= 65:
         return Opportunity.HIGH
@@ -178,7 +184,7 @@ def qualify_company(result: ResearchResult) -> Qualification:
         f"Greenfield PLM is {greenfield.value.lower()} and PLM services is {services.value.lower()}."
     )
 
-    overall = _opportunity(max(greenfield_points, 0) + max(buying_points, 0) + max(engineering_complexity_points, 0))
+    overall = _opportunity(_overall_opportunity_score(greenfield_points, buying_points, engineering_complexity_points))
     contacts = ["Head of Engineering", "VP Engineering", "Head of R&D", "Digital Transformation Head", "CIO / CTO", "Engineering IT", "Product Development Head"]
     return Qualification(
         plm_opportunity=greenfield,
