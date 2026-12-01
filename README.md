@@ -14,6 +14,10 @@ Sales intelligence and prospect qualification for Brainwave Consulting. Point it
 - **Optional local AI** — enrich results with a local Ollama model; the deterministic score remains authoritative
 - **Optional SearXNG** — broad discovery via a self-hosted meta-search engine
 
+## Scoring guide
+
+Scores are research-prioritization heuristics, not probabilities or proof of buying intent. Review the supporting sources, dates and coverage gaps before acting. See the [opportunity scoring guide](docs/scoring-guide.md) for score bands, employee-range handling and evidence checks.
+
 ## Quick start
 
 ```bash
