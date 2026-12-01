@@ -21,7 +21,6 @@ def _opportunity(score: int) -> Opportunity:
     return Opportunity.UNKNOWN
 
 
-
 def _has_contact_ready_evidence(result: ResearchResult) -> bool:
     """Require a named target and broad, source-linked factual evidence for CALL NOW."""
     target_name = result.canonical_name or result.legal_name or result.overview.name
