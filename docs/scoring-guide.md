@@ -1,0 +1,27 @@
+# Interpreting opportunity scores
+
+The opportunity score is a normalized heuristic for research prioritization. It is not a probability, proof of a purchase, or a substitute for checking the linked evidence.
+
+## Overall opportunity band
+
+The opportunity component combines greenfield, buying-signal, and engineering-need points. The raw subtotal is bounded at 35 points and then scaled to 0–100. The band is **High** at 65 or above, **Medium** from 35 through 64, **Low** above 0 and below 35, and **Unknown** at 0.
+
+Other qualification dimensions, such as service fit and company size, should be read separately from this opportunity component. A high overall fit does not establish that a prospect is actively buying.
+
+## Employee counts
+
+For a range such as `51-200`, the current size heuristic uses the lower bound (51), rather than concatenating digits or assuming the upper bound. Exact counts and lower bounds score as follows:
+
+| Employees | Size points |
+| --- | ---: |
+| Under 50 | 0 |
+| 50–249 | 1 |
+| 250–999 | 3 |
+| 1,000–9,999 | 4 |
+| 10,000 or more | 5 |
+
+Unknown, malformed, or reversed ranges receive zero size points. The original reported value should still be reviewed as source evidence; this heuristic does not verify employee counts.
+
+## Evidence checks before outreach
+
+Review source identity, date, and context for each signal. Duplicate or stale evidence should not be treated as independent current buying activity. Public absence of a PLM/PDM reference is not confirmation that the company has no system or is seeking a replacement. Use the report's source links and coverage gaps to decide what needs manual verification before acting.
