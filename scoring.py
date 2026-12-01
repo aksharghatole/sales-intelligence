@@ -1,5 +1,7 @@
 """Evidence-weighted qualification rules for BWC's target profile."""
 
+import re
+
 from data import Confidence, Opportunity, Qualification, ResearchResult, TriState, LandscapeStatus
 
 
@@ -22,10 +24,21 @@ def _complexity_points(level: Opportunity, weight: int) -> int:
 
 
 def _size_points(employee_range: str) -> int:
-    digits = "".join(character for character in employee_range if character.isdigit())
-    if not digits:
+    """Score from an exact count or the conservative lower bound of a range."""
+    value = str(employee_range or "").strip().replace(",", "")
+    range_match = re.fullmatch(r"(\d+)\s*(?:-|–|—|to)\s*(\d+)", value, re.IGNORECASE)
+    if range_match:
+        lower, upper = map(int, range_match.groups())
+        if lower > upper:
+            return 0
+        employees = lower
+    else:
+        exact_match = re.fullmatch(r"(\d+)\s*\+?", value)
+        if not exact_match:
+            return 0
+        employees = int(exact_match.group(1))
+    if employees < 0:
         return 0
-    employees = int(digits)
     if employees >= 10000:
         return 5
     if employees >= 1000:
