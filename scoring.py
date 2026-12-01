@@ -32,15 +32,18 @@ def _has_contact_ready_evidence(result: ResearchResult) -> bool:
         for item in result.identity_evidence
         if item.source_url and item.source_url.strip()
     }
-    supported_claims = [
-        item
-        for item in result.evidence
-        if item.statement.strip()
-        and item.source_url.strip()
-        and item.confidence.upper() not in {"UNKNOWN", "LOW"}
-        and item.fact_or_inference.upper() == "FACT"
-    ]
-    source_urls = {item.source_url.strip() for item in supported_claims}
+    supported_claims: dict[str, Evidence] = {}
+    for item in result.evidence:
+        statement = " ".join(item.statement.split()).casefold()
+        source_url = item.source_url.strip()
+        if (
+            statement
+            and source_url
+            and item.confidence.upper() not in {"UNKNOWN", "LOW"}
+            and item.fact_or_inference.upper() == "FACT"
+        ):
+            supported_claims.setdefault(statement, item)
+    source_urls = {item.source_url.strip() for item in supported_claims.values()}
     return bool(identity_sources) and len(supported_claims) >= 6 and len(source_urls) >= 3
 
 
