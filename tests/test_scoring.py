@@ -1,6 +1,7 @@
 import unittest
 
-from scoring import _size_points
+from scoring import _opportunity, _overall_opportunity_score, _size_points
+from data import Opportunity
 
 
 class EmployeeRangeScoringTests(unittest.TestCase):
@@ -38,3 +39,25 @@ class EmployeeRangeScoringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OverallOpportunityTests(unittest.TestCase):
+    def test_component_score_is_normalized_and_every_band_is_reachable(self):
+        cases = {
+            0: (0, Opportunity.UNKNOWN),
+            1: (3, Opportunity.LOW),
+            12: (34, Opportunity.LOW),
+            13: (37, Opportunity.MEDIUM),
+            22: (63, Opportunity.MEDIUM),
+            23: (66, Opportunity.HIGH),
+            35: (100, Opportunity.HIGH),
+        }
+        for raw, (normalized, expected) in cases.items():
+            with self.subTest(raw=raw):
+                actual = _overall_opportunity_score(raw, 0, 0)
+                self.assertEqual(actual, normalized)
+                self.assertEqual(_opportunity(actual), expected)
+
+    def test_component_score_is_bounded(self):
+        self.assertEqual(_overall_opportunity_score(-4, 0, 0), 0)
+        self.assertEqual(_overall_opportunity_score(20, 20, 20), 100)
