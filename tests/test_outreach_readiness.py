@@ -107,5 +107,32 @@ class CallNowEvidenceGateTests(unittest.TestCase):
         self.assertEqual(qualify_company(result).sales_action, "RESEARCH FURTHER")
 
 
+    def test_repeated_claims_across_sources_do_not_satisfy_the_gate(self):
+        evidence = [
+            Evidence(
+                statement="The same repeated fact.",
+                source_name=f"Source {index % 3}",
+                source_url=f"https://source{index % 3}.example/article",
+                confidence="MEDIUM",
+                fact_or_inference="FACT",
+            )
+            for index in range(6)
+        ]
+        identity = [
+            Evidence(
+                statement="Acme Manufacturing company identity.",
+                source_name="Official website",
+                source_url="https://acme.example/about",
+            )
+        ]
+        result = high_fit_result(
+            canonical_name="Acme Manufacturing",
+            evidence=evidence,
+            identity_evidence=identity,
+        )
+
+        self.assertEqual(qualify_company(result).sales_action, "RESEARCH FURTHER")
+
+
 if __name__ == "__main__":
     unittest.main()
