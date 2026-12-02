@@ -15,6 +15,7 @@ from data import (
     TriState,
 )
 from scoring import qualify_company
+from sales_action import build_sales_action
 
 
 def high_fit_result(**overrides):
@@ -81,6 +82,32 @@ class CallNowEvidenceGateTests(unittest.TestCase):
         )
 
         self.assertEqual(qualify_company(result).sales_action, "CALL NOW")
+
+    def test_priority_matrix_does_not_call_now_without_contact_ready_evidence(self):
+        result = high_fit_result()
+        qualification = qualify_company(result)
+        action = build_sales_action(result, qualification)
+
+        self.assertEqual(qualification.sales_action, "RESEARCH FURTHER")
+        self.assertNotIn("CALL NOW", action.priority_matrix)
+        self.assertEqual(action.sales_readiness, "INSUFFICIENT EVIDENCE")
+
+    def test_priority_matrix_allows_call_now_only_after_evidence_gate(self):
+        identity = [Evidence(
+            statement="Acme Manufacturing company identity.",
+            source_name="Official website",
+            source_url="https://acme.example/about",
+            confidence="HIGH",
+        )]
+        result = high_fit_result(canonical_name="Acme Manufacturing",
+                                 evidence=supported_evidence(),
+                                 identity_evidence=identity)
+        qualification = qualify_company(result)
+        action = build_sales_action(result, qualification)
+
+        self.assertEqual(qualification.sales_action, "CALL NOW")
+        self.assertEqual(action.priority_matrix, "HIGH NEED / HIGH SIGNAL - CALL NOW")
+        self.assertEqual(action.sales_readiness, "READY TO CONTACT")
 
     def test_inferred_claims_do_not_count_toward_call_now_gate(self):
         evidence = supported_evidence()
