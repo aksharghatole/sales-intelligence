@@ -89,7 +89,7 @@ def _confidence(result: ResearchResult, qualification: Qualification) -> tuple[s
 def _priority_matrix(qualification: Qualification, confidence: str) -> str:
     high_need = qualification.sales_score >= 55 or qualification.greenfield_opportunity == Opportunity.HIGH
     high_signal = bool(qualification.score_breakdown.get("Buying signals") or qualification.score_breakdown.get("Hiring signals")) or confidence == "HIGH"
-    if high_need and high_signal:
+    if high_need and high_signal and confidence == "HIGH" and qualification.sales_action == "CALL NOW":
         return "HIGH NEED / HIGH SIGNAL - CALL NOW"
     if high_need:
         return "HIGH NEED / LOW SIGNAL - RESEARCH"
