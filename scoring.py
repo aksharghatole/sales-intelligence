@@ -21,6 +21,32 @@ def _opportunity(score: int) -> Opportunity:
     return Opportunity.UNKNOWN
 
 
+def _has_contact_ready_evidence(result: ResearchResult) -> bool:
+    """Require a named target and broad, source-linked factual evidence for CALL NOW."""
+    target_name = result.canonical_name or result.legal_name or result.overview.name
+    if not target_name.strip() or target_name.strip().casefold() in {"unknown", "n/a", "none"}:
+        return False
+
+    identity_sources = {
+        item.source_url.strip()
+        for item in result.identity_evidence
+        if item.source_url and item.source_url.strip()
+    }
+    supported_claims: dict[str, Evidence] = {}
+    for item in result.evidence:
+        statement = " ".join(item.statement.split()).casefold()
+        source_url = item.source_url.strip()
+        if (
+            statement
+            and source_url
+            and item.confidence.upper() not in {"UNKNOWN", "LOW"}
+            and item.fact_or_inference.upper() == "FACT"
+        ):
+            supported_claims.setdefault(statement, item)
+    source_urls = {item.source_url.strip() for item in supported_claims.values()}
+    return bool(identity_sources) and len(supported_claims) >= 6 and len(source_urls) >= 3
+
+
 def _complexity_points(level: Opportunity, weight: int) -> int:
     if level == Opportunity.HIGH:
         return weight
@@ -169,8 +195,10 @@ def qualify_company(result: ResearchResult) -> Qualification:
     formulation = Opportunity.HIGH if result.domain_signals.get("Formulation") in {Confidence.CONFIRMED, Confidence.LIKELY, Confidence.POSSIBLE} else Opportunity.UNKNOWN
     solution, solution_explanation = _solution(result, greenfield, services, msds, formulation)
 
-    if total_score >= 80:
+    if total_score >= 80 and _has_contact_ready_evidence(result):
         action = "CALL NOW"
+    elif total_score >= 80:
+        action = "RESEARCH FURTHER"
     elif total_score >= 65:
         action = "HIGH PRIORITY"
     elif total_score >= 40:
@@ -183,6 +211,11 @@ def qualify_company(result: ResearchResult) -> Qualification:
         f"{action} because the evidence-weighted qualification score is {total_score}/100. "
         f"Greenfield PLM is {greenfield.value.lower()} and PLM services is {services.value.lower()}."
     )
+    if total_score >= 80 and action == "RESEARCH FURTHER":
+        action_explanation += (
+            " CALL NOW is held until the target has identity evidence and at least six factual, "
+            "source-linked claims across three sources."
+        )
 
     overall = _opportunity(_overall_opportunity_score(greenfield_points, buying_points, engineering_complexity_points))
     contacts = ["Head of Engineering", "VP Engineering", "Head of R&D", "Digital Transformation Head", "CIO / CTO", "Engineering IT", "Product Development Head"]
