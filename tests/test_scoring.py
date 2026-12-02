@@ -60,7 +60,9 @@ class OverallOpportunityTests(unittest.TestCase):
 
     def test_component_score_is_bounded(self):
         self.assertEqual(_overall_opportunity_score(-4, 0, 0), 0)
-        self.assertEqual(_overall_opportunity_score(20, 20, 20), 100)\n\n
+        self.assertEqual(_overall_opportunity_score(20, 20, 20), 100)
+
+
 class VendorNeutralRecommendationTests(unittest.TestCase):
     def test_competitor_platform_gets_vendor_neutral_services_recommendation(self):
         result = ResearchResult(
@@ -82,4 +84,4 @@ class VendorNeutralRecommendationTests(unittest.TestCase):
             result, Opportunity.LOW, Opportunity.HIGH, Opportunity.UNKNOWN, Opportunity.UNKNOWN
         )
         self.assertEqual(recommendation, "ENOVIA / 3DEXPERIENCE")
-\n
+
