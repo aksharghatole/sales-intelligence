@@ -129,7 +129,15 @@ def _solution(result: ResearchResult, greenfield: Opportunity, services: Opportu
     if greenfield in {Opportunity.HIGH, Opportunity.MEDIUM}:
         return "PLM/PDM", "Public evidence supports a PLM/PDM discovery conversation without a clear enterprise platform reference."
     if services in {Opportunity.HIGH, Opportunity.MEDIUM}:
-        return "ENOVIA / 3DEXPERIENCE", "An existing or likely PLM/PDM landscape makes implementation, integration, migration, customization, or support discovery relevant."
+        enovia_names = ("enovia", "3dexperience", "3d experience")
+        has_confirmed_enovia = any(
+            item.status in {LandscapeStatus.CONFIRMED, LandscapeStatus.LIKELY}
+            and any(name in item.system.casefold() for name in enovia_names)
+            for item in result.plm_landscape
+        )
+        if has_confirmed_enovia:
+            return "ENOVIA / 3DEXPERIENCE", "Public evidence identifies an ENOVIA or 3DEXPERIENCE landscape; implementation, integration, migration, customization, or support discovery is relevant."
+        return "PLM Integration / Migration", "A PLM/PDM landscape is identified, but public evidence does not establish ENOVIA or 3DEXPERIENCE; begin with vendor-neutral discovery."
     if msds in {Opportunity.HIGH, Opportunity.MEDIUM} and formulation in {Opportunity.HIGH, Opportunity.MEDIUM}:
         return "Multiple Solutions", "Public evidence supports both MSDS and formulation data-management conversations."
     if msds in {Opportunity.HIGH, Opportunity.MEDIUM}:

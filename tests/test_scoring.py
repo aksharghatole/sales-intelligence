@@ -1,7 +1,7 @@
 import unittest
 
-from scoring import _opportunity, _overall_opportunity_score, _size_points
-from data import Opportunity
+from scoring import _opportunity, _overall_opportunity_score, _size_points, _solution
+from data import CompanyOverview, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult
 
 
 class EmployeeRangeScoringTests(unittest.TestCase):
@@ -61,3 +61,27 @@ class OverallOpportunityTests(unittest.TestCase):
     def test_component_score_is_bounded(self):
         self.assertEqual(_overall_opportunity_score(-4, 0, 0), 0)
         self.assertEqual(_overall_opportunity_score(20, 20, 20), 100)
+
+
+class VendorNeutralRecommendationTests(unittest.TestCase):
+    def test_competitor_platform_gets_vendor_neutral_services_recommendation(self):
+        result = ResearchResult(
+            overview=CompanyOverview(name="Acme"),
+            plm_landscape=[PLMLandscapeItem(system="Teamcenter", status=LandscapeStatus.CONFIRMED)],
+        )
+        recommendation, explanation = _solution(
+            result, Opportunity.LOW, Opportunity.HIGH, Opportunity.UNKNOWN, Opportunity.UNKNOWN
+        )
+        self.assertEqual(recommendation, "PLM Integration / Migration")
+        self.assertIn("vendor-neutral", explanation)
+
+    def test_confirmed_enovia_supports_platform_specific_recommendation(self):
+        result = ResearchResult(
+            overview=CompanyOverview(name="Acme"),
+            plm_landscape=[PLMLandscapeItem(system="ENOVIA", status=LandscapeStatus.CONFIRMED)],
+        )
+        recommendation, _ = _solution(
+            result, Opportunity.LOW, Opportunity.HIGH, Opportunity.UNKNOWN, Opportunity.UNKNOWN
+        )
+        self.assertEqual(recommendation, "ENOVIA / 3DEXPERIENCE")
+
