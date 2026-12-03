@@ -24,7 +24,7 @@ Unknown, malformed, or reversed ranges receive zero size points. The original re
 
 ## Evidence checks before outreach
 
-Review source identity, date, and context for each signal. Duplicate or stale evidence should not be treated as independent current buying activity. Public absence of a PLM/PDM reference is not confirmation that the company has no system or is seeking a replacement. Use the report's source links and coverage gaps to decide what needs manual verification before acting.
+Review source identity, date, and context for each signal. Buying-signal points require a valid date within 180 days, an HTTP(S) source, non-empty signal text and confidence above LOW/UNKNOWN; duplicate signal/source pairs (ignoring common tracking parameters) count once. Hiring-signal points use the same checks but require a current posting within 90 days. Future, undated, historical, unlinked and low-confidence rows receive no timely-signal points. These initial windows are scoring heuristics, not verification of live intent. Public absence of a PLM/PDM reference is not confirmation that the company has no system or is seeking a replacement. Use the report's source links and coverage gaps to decide what needs manual verification before acting.
 
 ## Research confidence
 
