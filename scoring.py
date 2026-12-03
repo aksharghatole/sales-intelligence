@@ -56,19 +56,22 @@ def _complexity_points(level: Opportunity, weight: int) -> int:
 
 
 def _size_points(employee_range: str) -> int:
-    """Score from an exact count or the conservative lower bound of a range."""
-    value = str(employee_range or "").strip().replace(",", "")
-    range_match = re.fullmatch(r"(\d+)\s*(?:-|–|—|to)\s*(\d+)", value, re.IGNORECASE)
+    """Score exact counts and ranges with standard grouped-number separators."""
+    value = str(employee_range or "").strip()
+    number = r"(?:\d{1,3}(?:[,\s\u00a0\u202f]\d{3})+|\d+)"
+    range_match = re.fullmatch(rf"({number})\s*(?:-|–|—|to)\s*({number})", value, re.IGNORECASE)
     if range_match:
-        lower, upper = map(int, range_match.groups())
+        lower_text, upper_text = range_match.groups()
+        lower = int(re.sub(r"[,\s\u00a0\u202f]", "", lower_text))
+        upper = int(re.sub(r"[,\s\u00a0\u202f]", "", upper_text))
         if lower > upper:
             return 0
         employees = lower
     else:
-        exact_match = re.fullmatch(r"(\d+)\s*\+?", value)
+        exact_match = re.fullmatch(rf"({number})\s*\+?", value)
         if not exact_match:
             return 0
-        employees = int(exact_match.group(1))
+        employees = int(re.sub(r"[,\s\u00a0\u202f]", "", exact_match.group(1)))
     if employees < 0:
         return 0
     if employees >= 10000:

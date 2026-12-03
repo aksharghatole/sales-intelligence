@@ -14,6 +14,8 @@ class EmployeeRangeScoringTests(unittest.TestCase):
             "250": 3,
             "1,000": 4,
             "1,000+": 4,
+            "1 001": 4,
+            "1\u00a0001": 4,
             "10,000": 5,
         }
         for value, expected in cases.items():
@@ -25,6 +27,8 @@ class EmployeeRangeScoringTests(unittest.TestCase):
             "51-200": 1,
             "51–200": 1,
             "1,001–5,000": 4,
+            "1 001 – 5 000": 4,
+            "1\u202f001–5\u202f000": 4,
             "10,000-20,000": 5,
         }
         for value, expected in cases.items():
@@ -32,7 +36,7 @@ class EmployeeRangeScoringTests(unittest.TestCase):
                 self.assertEqual(_size_points(value), expected)
 
     def test_malformed_or_reversed_ranges_receive_no_points(self):
-        for value in ("", "approx. 100", "200-51", "51 to unknown", "-25"):
+        for value in ("", "approx. 100", "200-51", "51 to unknown", "-25", "10 00", "1,00"):
             with self.subTest(value=value):
                 self.assertEqual(_size_points(value), 0)
 

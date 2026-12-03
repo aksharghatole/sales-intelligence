@@ -10,7 +10,7 @@ Other qualification dimensions, such as service fit and company size, should be 
 
 ## Employee counts
 
-For a range such as `51-200`, the current size heuristic uses the lower bound (51), rather than concatenating digits or assuming the upper bound. Exact counts and lower bounds score as follows:
+For a range such as `51-200`, the current size heuristic uses the lower bound (51), rather than concatenating digits or assuming the upper bound. Comma, ordinary-space, non-breaking-space, and narrow non-breaking-space thousands grouping are accepted (for example `1,001–5,000` or `1 001–5 000`). Exact counts and lower bounds score as follows:
 
 | Employees | Size points |
 | --- | ---: |
