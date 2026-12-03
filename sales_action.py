@@ -77,8 +77,21 @@ def _personas(result: ResearchResult, qualification: Qualification) -> tuple[str
 
 
 def _confidence(result: ResearchResult, qualification: Qualification) -> tuple[str, str]:
-    source_count = len({e.source_url for e in result.evidence if e.source_url})
-    claim_count = len(result.evidence)
+    # Count distinct, sourced factual claims; weak or inferred rows must not
+    # inflate confidence merely because a provider returned many entries.
+    supported_claims = {}
+    for evidence in result.evidence:
+        statement = " ".join(evidence.statement.split()).casefold()
+        source_url = evidence.source_url.strip()
+        if (
+            statement
+            and source_url
+            and evidence.confidence.upper() not in {"UNKNOWN", "LOW"}
+            and evidence.fact_or_inference.upper() == "FACT"
+        ):
+            supported_claims.setdefault(statement, evidence)
+    source_count = len({e.source_url.strip() for e in supported_claims.values()})
+    claim_count = len(supported_claims)
     if source_count >= 3 and claim_count >= 6 and qualification.sales_score >= 55:
         return "HIGH", "Multiple public sources support a clear opportunity and relevant company activity."
     if source_count >= 1 and claim_count >= 3 and qualification.sales_score >= 25:

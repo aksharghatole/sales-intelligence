@@ -26,6 +26,10 @@ Unknown, malformed, or reversed ranges receive zero size points. The original re
 
 Review source identity, date, and context for each signal. Duplicate or stale evidence should not be treated as independent current buying activity. Public absence of a PLM/PDM reference is not confirmation that the company has no system or is seeking a replacement. Use the report's source links and coverage gaps to decide what needs manual verification before acting.
 
+## Research confidence
+
+Research confidence counts distinct, source-linked factual claims with a confidence other than LOW or UNKNOWN. Repeated statements, unsupported claims, and inferences do not increase the claim count. This is a coverage heuristic; it does not replace date, employer-identity, or context review.
+
 ## CALL NOW readiness gate
 
 A high numeric qualification score is not enough to recommend immediate outreach. `CALL NOW` requires a named target, source-linked identity evidence, and at least six distinct factual evidence claims across three distinct source URLs. Otherwise the recommendation is `RESEARCH FURTHER`, even when the numeric fit score is high. Inferred claims and claims without source links do not satisfy this gate. This is a minimum coverage check; it does not independently establish that a buying signal is current, unique, or proof of purchase intent.
