@@ -1,6 +1,8 @@
 """Evidence-weighted qualification rules for BWC's target profile."""
 
 import re
+from datetime import date
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from data import Confidence, Opportunity, Qualification, ResearchResult, TriState, LandscapeStatus
 
@@ -53,6 +55,57 @@ def _complexity_points(level: Opportunity, weight: int) -> int:
     if level == Opportunity.MEDIUM:
         return weight // 2
     return 0
+
+
+def _canonical_signal_source(value: str) -> str:
+    """Normalize a public source URL enough to collapse tracking-only duplicates."""
+    try:
+        parsed = urlsplit(str(value or "").strip())
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
+            return ""
+        host = parsed.hostname.lower()
+        port = parsed.port
+        if port and not ((parsed.scheme.lower() == "http" and port == 80) or (parsed.scheme.lower() == "https" and port == 443)):
+            host = f"{host}:{port}"
+        query = urlencode(sorted(
+            (key, item) for key, item in parse_qsl(parsed.query, keep_blank_values=True)
+            if not key.lower().startswith("utm_") and key.lower() not in {"gclid", "fbclid", "mc_cid", "mc_eid"}
+        ))
+        return urlunsplit((parsed.scheme.lower(), host, parsed.path.rstrip("/") or "/", query, ""))
+    except ValueError:
+        return ""
+
+
+def _eligible_signal_count(signals: list, as_of: date, max_age_days: int, *, current_only: bool = False) -> int:
+    """Count distinct, dated, confidently attributed signals within a documented freshness window."""
+    eligible: set[tuple[str, str]] = set()
+    for item in signals:
+        raw_date = str(getattr(item, "date", "") or "").strip()
+        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", raw_date):
+            continue
+        try:
+            signal_date = date.fromisoformat(raw_date)
+        except ValueError:
+            continue
+        age = (as_of - signal_date).days
+        if age < 0 or age > max_age_days:
+            continue
+        confidence = getattr(item, "confidence", "")
+        confidence = str(getattr(confidence, "value", confidence)).upper()
+        if confidence in {"", "LOW", "UNKNOWN"}:
+            continue
+        if current_only and str(getattr(item, "current_or_historical", "")).upper() != "CURRENT":
+            continue
+        source = _canonical_signal_source(getattr(item, "source_url", ""))
+        signal = " ".join(str(getattr(item, "signal", "") or "").split()).casefold()
+        if not source or not signal:
+            continue
+        eligible.add((source, signal))
+    return len(eligible)
+
+
+BUYING_SIGNAL_MAX_AGE_DAYS = 180
+HIRING_SIGNAL_MAX_AGE_DAYS = 90
 
 
 def _size_points(employee_range: str) -> int:
@@ -150,7 +203,7 @@ def _solution(result: ResearchResult, greenfield: Opportunity, services: Opportu
     return "Research Further", "The public evidence does not yet identify a specific BWC solution with confidence."
 
 
-def qualify_company(result: ResearchResult) -> Qualification:
+def qualify_company(result: ResearchResult, as_of: date | None = None) -> Qualification:
     breakdown: dict[str, int] = {}
     reasons: list[str] = []
 
@@ -184,8 +237,11 @@ def qualify_company(result: ResearchResult) -> Qualification:
     if greenfield_points:
         reasons.append(greenfield_reason)
 
-    buying_points = min(10, len(result.buying_signals) * 5)
-    hiring_points = min(10, len(result.hiring_signals) * 5)
+    scoring_date = as_of or date.today()
+    buying_count = _eligible_signal_count(result.buying_signals, scoring_date, BUYING_SIGNAL_MAX_AGE_DAYS)
+    hiring_count = _eligible_signal_count(result.hiring_signals, scoring_date, HIRING_SIGNAL_MAX_AGE_DAYS, current_only=True)
+    buying_points = min(10, buying_count * 5)
+    hiring_points = min(10, hiring_count * 5)
     breakdown["Buying signals"] = buying_points
     breakdown["Hiring signals"] = hiring_points
     if buying_points:
