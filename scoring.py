@@ -81,7 +81,7 @@ def _eligible_signal_count(signals: list, as_of: date, max_age_days: int, *, cur
     eligible: set[tuple[str, str]] = set()
     for item in signals:
         raw_date = str(getattr(item, "date", "") or "").strip()
-        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", raw_date):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_date):
             continue
         try:
             signal_date = date.fromisoformat(raw_date)
