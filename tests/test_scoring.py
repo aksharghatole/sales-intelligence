@@ -1,7 +1,8 @@
 import unittest
+from datetime import date
 
-from scoring import _opportunity, _overall_opportunity_score, _size_points, _solution
-from data import CompanyOverview, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult
+from scoring import _opportunity, _overall_opportunity_score, _size_points, _solution, qualify_company
+from data import BuyingSignal, CompanyOverview, HiringSignal, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult
 
 
 class EmployeeRangeScoringTests(unittest.TestCase):
@@ -89,3 +90,37 @@ class VendorNeutralRecommendationTests(unittest.TestCase):
         )
         self.assertEqual(recommendation, "ENOVIA / 3DEXPERIENCE")
 
+
+
+class EvidenceGatedSignalScoringTests(unittest.TestCase):
+    AS_OF = date(2026, 12, 3)
+
+    def test_only_recent_sourced_confident_unique_buying_signals_score(self):
+        result = ResearchResult(
+            overview=CompanyOverview(name="Acme"),
+            buying_signals=[
+                BuyingSignal(signal="ERP modernization", date="2026-11-20", source_url="https://news.example/story?utm_source=one", evidence="Company announced a program", confidence="HIGH"),
+                BuyingSignal(signal="ERP modernization", date="2026-11-20", source_url="https://news.example/story?utm_medium=mail", evidence="Company announced a program", confidence="HIGH"),
+                BuyingSignal(signal="Undated", source_url="https://news.example/2", evidence="Recent announcement", confidence="HIGH"),
+                BuyingSignal(signal="Unlinked", date="2026-11-20", evidence="Recent announcement", confidence="HIGH"),
+                BuyingSignal(signal="Weak", date="2026-11-20", source_url="https://news.example/3", evidence="Recent announcement", confidence="LOW"),
+                BuyingSignal(signal="Old", date="2026-05-01", source_url="https://news.example/4", evidence="Old announcement", confidence="HIGH"),
+                BuyingSignal(signal="Future", date="2026-12-04", source_url="https://news.example/5", evidence="Future announcement", confidence="HIGH"),
+            ],
+        )
+        qualification = qualify_company(result, as_of=self.AS_OF)
+        self.assertEqual(qualification.score_breakdown["Buying signals"], 5)
+
+    def test_hiring_points_require_current_postings_within_ninety_days(self):
+        result = ResearchResult(
+            overview=CompanyOverview(name="Acme"),
+            hiring_signals=[
+                HiringSignal(signal="Firmware Engineer", date="2026-11-15", source_url="https://jobs.example/1", confidence="HIGH", current_or_historical="CURRENT"),
+                HiringSignal(signal="Firmware Engineer", date="2026-11-15", source_url="https://jobs.example/1?utm_campaign=mail", confidence="HIGH", current_or_historical="CURRENT"),
+                HiringSignal(signal="Old role", date="2026-07-01", source_url="https://jobs.example/2", confidence="HIGH", current_or_historical="CURRENT"),
+                HiringSignal(signal="Historical role", date="2026-11-15", source_url="https://jobs.example/3", confidence="HIGH", current_or_historical="HISTORICAL"),
+                HiringSignal(signal="Unknown role", date="Unknown", source_url="https://jobs.example/4", confidence="HIGH", current_or_historical="UNKNOWN"),
+            ],
+        )
+        qualification = qualify_company(result, as_of=self.AS_OF)
+        self.assertEqual(qualification.score_breakdown["Hiring signals"], 5)
