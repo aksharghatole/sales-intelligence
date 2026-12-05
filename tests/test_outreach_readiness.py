@@ -39,7 +39,7 @@ def high_fit_result(**overrides):
                 "Evaluating an engineering platform",
                 date=date.today().isoformat(),
                 source_url="https://news.example/engineering-platform",
-                confidence=Confidence.HIGH,
+                confidence=Confidence.CONFIRMED,
             )
         ],
         hiring_signals=[
@@ -47,7 +47,7 @@ def high_fit_result(**overrides):
                 "PLM administrator",
                 date=date.today().isoformat(),
                 source_url="https://jobs.example/plm-administrator",
-                confidence=Confidence.HIGH,
+                confidence=Confidence.CONFIRMED,
                 current_or_historical="CURRENT",
             )
         ],
