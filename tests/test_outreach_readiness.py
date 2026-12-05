@@ -74,6 +74,32 @@ def supported_evidence():
 
 
 class CallNowEvidenceGateTests(unittest.TestCase):
+    def test_outreach_copy_ignores_low_confidence_and_inferred_claims(self):
+        result = high_fit_result(
+            evidence=[
+                Evidence(
+                    statement="Low-confidence hiring rumor.",
+                    source_name="Unverified forum",
+                    source_url="https://forum.example/thread",
+                    confidence="LOW",
+                    fact_or_inference="FACT",
+                ),
+                Evidence(
+                    statement="Inferred product launch.",
+                    source_name="Company page",
+                    source_url="https://company.example/news",
+                    confidence="CONFIRMED",
+                    fact_or_inference="INFERENCE",
+                ),
+            ]
+        )
+        action = build_sales_action(result, qualify_company(result))
+
+        self.assertEqual(action.talking_points, ["No public evidence found; treat the sales hypothesis as unverified."])
+        self.assertIn("Research first", action.call_opener)
+        self.assertNotIn("hiring rumor", action.call_opener)
+        self.assertNotIn("product launch", action.call_opener)
+
     def test_high_numeric_score_without_identity_and_sources_requires_research(self):
         qualification = qualify_company(high_fit_result())
 
