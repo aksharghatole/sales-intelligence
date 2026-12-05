@@ -1,5 +1,7 @@
 """Transparent sales actions derived from researched evidence and qualification."""
 
+from urllib.parse import urlsplit
+
 from data import Confidence, Opportunity, Qualification, ResearchResult, SalesAction
 
 
@@ -47,8 +49,32 @@ def _has_opportunity(value: Opportunity) -> bool:
     return value in {Opportunity.HIGH, Opportunity.MEDIUM}
 
 
-def _first_observation(result: ResearchResult) -> str:
+def _supported_facts(result: ResearchResult):
+    """Return distinct factual claims with a usable, non-low-confidence source."""
+    facts = []
+    seen = set()
     for evidence in result.evidence:
+        statement = " ".join(evidence.statement.split())
+        source = urlsplit(evidence.source_url.strip())
+        if (
+            not statement
+            or evidence.confidence.upper() in {"UNKNOWN", "LOW"}
+            or evidence.fact_or_inference.upper() != "FACT"
+            or source.scheme.lower() not in {"http", "https"}
+            or not source.hostname
+            or source.username
+            or source.password
+        ):
+            continue
+        key = statement.casefold()
+        if key not in seen:
+            facts.append(evidence)
+            seen.add(key)
+    return facts
+
+
+def _first_observation(result: ResearchResult, evidence_items=None) -> str:
+    for evidence in evidence_items if evidence_items is not None else _supported_facts(result):
         if evidence.signal in {"Manufacturing", "Engineering / R&D", "Product development", "Physical products", "Company overview"}:
             return evidence.statement.replace("Public company summary: ", "")
     if result.overview.description != "No reliable public evidence found.":
@@ -115,7 +141,8 @@ def build_sales_action(result: ResearchResult, qualification: Qualification) -> 
     primary, secondary, supporting, persona_reasons = _personas(result, qualification)
     confidence, confidence_explanation = _confidence(result, qualification)
     readiness = "READY TO CONTACT" if confidence == "HIGH" and qualification.sales_action in {"CALL NOW", "HIGH PRIORITY"} else "CONTACT AFTER MORE RESEARCH" if confidence == "MEDIUM" else "INSUFFICIENT EVIDENCE"
-    observation = _first_observation(result)
+    evidence_items = _supported_facts(result)
+    observation = _first_observation(result, evidence_items)
     solution = qualification.solution_recommendation
     if solution in {"PLM/PDM", "ENOVIA / 3DEXPERIENCE"} or _has_opportunity(qualification.greenfield_opportunity) or _has_opportunity(qualification.plm_services_opportunity):
         angle = "Explore whether engineering teams are managing product data, BOMs, and engineering changes across disconnected systems, particularly as product development evolves."
@@ -130,12 +157,12 @@ def build_sales_action(result: ResearchResult, qualification: Qualification) -> 
         questions.extend(FORMULATION_QUESTIONS)
     questions = list(dict.fromkeys(questions))[:7]
     talking_points = []
-    for evidence in result.evidence[:5]:
+    for evidence in evidence_items[:5]:
         if evidence.statement not in talking_points:
             talking_points.append(f"{evidence.statement} -> potential {solution} conversation. Source: {evidence.source_name} ({evidence.source_url})")
     if not talking_points:
         talking_points = ["No public evidence found; treat the sales hypothesis as unverified."]
-    if result.evidence:
+    if evidence_items:
         call_opener = (
             f"Hi, this is Akshar from Brainwave Consulting. We work with organizations around {solution.lower()} and engineering data management. "
             f"I was looking at {result.overview.name} and noted that {observation}. I wanted to understand how your team currently manages the related data and change process."
@@ -143,7 +170,7 @@ def build_sales_action(result: ResearchResult, qualification: Qualification) -> 
     else:
         call_opener = "Research first: no reliable public evidence was found to support a company-specific call opener."
     email_subject = f"{result.overview.name}: {solution} discovery"
-    if result.evidence:
+    if evidence_items:
         email_draft = (
             f"Subject: {email_subject}\n\nHello,\n\nI was looking at {result.overview.name} and noted that {observation.lower()} "
             f"That may make {solution.lower()} worth exploring, although I would first like to understand your current process. "
