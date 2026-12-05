@@ -1,4 +1,5 @@
 import unittest
+from datetime import date
 
 from data import (
     BuyingSignal,
@@ -33,8 +34,23 @@ def high_fit_result(**overrides):
             change_management=Opportunity.HIGH,
         ),
         pain_points=[PainPointIndicator("Product data is spread across teams.")],
-        buying_signals=[BuyingSignal("Evaluating an engineering platform")],
-        hiring_signals=[HiringSignal("PLM administrator")],
+        buying_signals=[
+            BuyingSignal(
+                "Evaluating an engineering platform",
+                date=date.today().isoformat(),
+                source_url="https://news.example/engineering-platform",
+                confidence=Confidence.CONFIRMED,
+            )
+        ],
+        hiring_signals=[
+            HiringSignal(
+                "PLM administrator",
+                date=date.today().isoformat(),
+                source_url="https://jobs.example/plm-administrator",
+                confidence=Confidence.CONFIRMED,
+                current_or_historical="CURRENT",
+            )
+        ],
         plm_landscape=[
             PLMLandscapeItem("PLM", LandscapeStatus.NOT_FOUND),
         ],
