@@ -30,14 +30,14 @@ def _has_contact_ready_evidence(result: ResearchResult) -> bool:
         return False
 
     identity_sources = {
-        item.source_url.strip()
+        canonical_source_url(item.source_url)
         for item in result.identity_evidence
-        if item.source_url and item.source_url.strip()
+        if canonical_source_url(item.source_url)
     }
     supported_claims: dict[str, Evidence] = {}
     for item in result.evidence:
         statement = " ".join(item.statement.split()).casefold()
-        source_url = item.source_url.strip()
+        source_url = canonical_source_url(item.source_url)
         if (
             statement
             and source_url
@@ -45,7 +45,7 @@ def _has_contact_ready_evidence(result: ResearchResult) -> bool:
             and item.fact_or_inference.upper() == "FACT"
         ):
             supported_claims.setdefault(statement, item)
-    source_urls = {item.source_url.strip() for item in supported_claims.values()}
+    source_urls = {canonical_source_url(item.source_url) for item in supported_claims.values()}
     return bool(identity_sources) and len(supported_claims) >= 6 and len(source_urls) >= 3
 
 
@@ -57,7 +57,7 @@ def _complexity_points(level: Opportunity, weight: int) -> int:
     return 0
 
 
-def _canonical_signal_source(value: str) -> str:
+def canonical_source_url(value: str) -> str:
     """Normalize a public source URL enough to collapse tracking-only duplicates."""
     try:
         parsed = urlsplit(str(value or "").strip())
@@ -96,7 +96,7 @@ def _eligible_signal_count(signals: list, as_of: date, max_age_days: int, *, cur
             continue
         if current_only and str(getattr(item, "current_or_historical", "")).upper() != "CURRENT":
             continue
-        source = _canonical_signal_source(getattr(item, "source_url", ""))
+        source = canonical_source_url(getattr(item, "source_url", ""))
         signal = " ".join(str(getattr(item, "signal", "") or "").split()).casefold()
         if not source or not signal:
             continue
