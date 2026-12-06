@@ -125,6 +125,32 @@ class CallNowEvidenceGateTests(unittest.TestCase):
 
         self.assertEqual(qualify_company(result).sales_action, "CALL NOW")
 
+    def test_tracking_variants_of_one_article_do_not_satisfy_call_now_gate(self):
+        evidence = [
+            Evidence(
+                statement=f"Distinct public fact {index}.",
+                source_name="Same source",
+                source_url=f"https://source.example/article?utm_campaign={index}",
+                confidence="MEDIUM",
+                fact_or_inference="FACT",
+            )
+            for index in range(6)
+        ]
+        identity = [
+            Evidence(
+                statement="Acme Manufacturing company identity.",
+                source_name="Official website",
+                source_url="https://acme.example/about",
+            )
+        ]
+        result = high_fit_result(
+            canonical_name="Acme Manufacturing",
+            evidence=evidence,
+            identity_evidence=identity,
+        )
+
+        self.assertEqual(qualify_company(result).sales_action, "RESEARCH FURTHER")
+
     def test_priority_matrix_does_not_call_now_without_contact_ready_evidence(self):
         result = high_fit_result()
         qualification = qualify_company(result)
