@@ -3,6 +3,7 @@
 from urllib.parse import urlsplit
 
 from data import Confidence, Opportunity, Qualification, ResearchResult, SalesAction
+from scoring import canonical_source_url
 
 
 PLM_PERSONAS = [
@@ -108,7 +109,7 @@ def _confidence(result: ResearchResult, qualification: Qualification) -> tuple[s
     supported_claims = {}
     for evidence in result.evidence:
         statement = " ".join(evidence.statement.split()).casefold()
-        source_url = evidence.source_url.strip()
+        source_url = canonical_source_url(evidence.source_url)
         if (
             statement
             and source_url
@@ -116,7 +117,7 @@ def _confidence(result: ResearchResult, qualification: Qualification) -> tuple[s
             and evidence.fact_or_inference.upper() == "FACT"
         ):
             supported_claims.setdefault(statement, evidence)
-    source_count = len({e.source_url.strip() for e in supported_claims.values()})
+    source_count = len({canonical_source_url(e.source_url) for e in supported_claims.values()})
     claim_count = len(supported_claims)
     if source_count >= 3 and claim_count >= 6 and qualification.sales_score >= 55:
         return "HIGH", "Multiple public sources support a clear opportunity and relevant company activity."

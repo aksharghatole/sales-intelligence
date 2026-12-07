@@ -42,6 +42,22 @@ class EvidenceConfidenceTests(unittest.TestCase):
         )
         self.assertEqual(_confidence(result, qualification())[0], "LOW")
 
+    def test_tracking_variants_of_one_source_do_not_create_high_confidence(self):
+        result = ResearchResult(
+            overview=CompanyOverview(name="Acme"),
+            evidence=[
+                Evidence(
+                    statement=f"Distinct public fact {i}.",
+                    source_name="Same source",
+                    source_url=f"https://source.example/article?utm_source={i}",
+                    confidence="MEDIUM",
+                    fact_or_inference="FACT",
+                )
+                for i in range(6)
+            ],
+        )
+        self.assertEqual(_confidence(result, qualification())[0], "MEDIUM")
+
     def test_low_confidence_and_inferred_claims_do_not_count(self):
         result = ResearchResult(
             overview=CompanyOverview(name="Acme"),
