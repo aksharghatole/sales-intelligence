@@ -130,7 +130,7 @@ class CanonicalSourceUrlTests(unittest.TestCase):
         canonical = canonical_source_url
         self.assertEqual(
             canonical("HTTPS://WWW.Example.COM.:443/article/?utm_source=news#facts"),
-            canonical("https://example.com/article?ref=mail"),
+            canonical("https://example.com/article?utm_campaign=mail"),
         )
         self.assertEqual(canonical("http://www.example.com:80/story"), "http://example.com/story")
         self.assertEqual(canonical("https://[2001:db8::1]:443/story"), "https://[2001:db8::1]/story")
