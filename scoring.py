@@ -63,7 +63,12 @@ def canonical_source_url(value: str) -> str:
         parsed = urlsplit(str(value or "").strip())
         if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
             return ""
-        host = parsed.hostname.lower()
+        hostname = parsed.hostname.lower().rstrip(".")
+        if ":" not in hostname:
+            hostname = hostname.removeprefix("www.")
+            host = hostname
+        else:
+            host = f"[{hostname}]"
         port = parsed.port
         if port and not ((parsed.scheme.lower() == "http" and port == 80) or (parsed.scheme.lower() == "https" and port == 443)):
             host = f"{host}:{port}"

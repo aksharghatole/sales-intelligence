@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from scoring import _opportunity, _overall_opportunity_score, _size_points, _solution, qualify_company
+from scoring import _opportunity, _overall_opportunity_score, _size_points, _solution, canonical_source_url, qualify_company
 from data import BuyingSignal, CompanyOverview, HiringSignal, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult
 
 
@@ -124,3 +124,14 @@ class EvidenceGatedSignalScoringTests(unittest.TestCase):
         )
         qualification = qualify_company(result, as_of=self.AS_OF)
         self.assertEqual(qualification.score_breakdown["Hiring signals"], 5)
+
+class CanonicalSourceUrlTests(unittest.TestCase):
+    def test_collapses_common_host_aliases_default_ports_and_fragments(self):
+        canonical = canonical_source_url
+        self.assertEqual(
+            canonical("HTTPS://WWW.Example.COM.:443/article/?utm_source=news#facts"),
+            canonical("https://example.com/article?utm_campaign=mail"),
+        )
+        self.assertEqual(canonical("http://www.example.com:80/story"), "http://example.com/story")
+        self.assertEqual(canonical("https://[2001:db8::1]:443/story"), "https://[2001:db8::1]/story")
+        self.assertEqual(canonical("https://example.com:8443/story"), "https://example.com:8443/story")
