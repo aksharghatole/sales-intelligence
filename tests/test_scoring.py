@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 
 from scoring import _opportunity, _overall_opportunity_score, _size_points, _solution, canonical_source_url, qualify_company
-from data import BuyingSignal, CompanyOverview, HiringSignal, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult
+from data import BuyingSignal, CompanyOverview, EngineeringComplexity, Evidence, HiringSignal, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult, TriState
 
 
 class EmployeeRangeScoringTests(unittest.TestCase):
@@ -135,3 +135,50 @@ class CanonicalSourceUrlTests(unittest.TestCase):
         self.assertEqual(canonical("http://www.example.com:80/story"), "http://example.com/story")
         self.assertEqual(canonical("https://[2001:db8::1]:443/story"), "https://[2001:db8::1]/story")
         self.assertEqual(canonical("https://example.com:8443/story"), "https://example.com:8443/story")
+
+
+
+class VerifiedIdentityReadinessTests(unittest.TestCase):
+    def test_high_fit_with_unverified_identity_requires_more_research(self):
+        result = ResearchResult(
+            overview=CompanyOverview(name="Acme", employee_range="1,000"),
+            manufacturing=TriState.YES,
+            engineering_rd=TriState.YES,
+            domain_signals={"PLM need indicators": __import__("data").Confidence.LIKELY},
+            engineering_complexity=EngineeringComplexity(
+                product_complexity=Opportunity.HIGH,
+                engineering_complexity=Opportunity.HIGH,
+            ),
+            evidence=[
+                Evidence(
+                    statement=f"Distinct supported company fact {index}",
+                    source_name=f"Source {index // 2}",
+                    source_url=f"https://source{index // 2}.example/article",
+                    confidence="HIGH",
+                    fact_or_inference="FACT",
+                )
+                for index in range(6)
+            ],
+            identity_evidence=[
+                Evidence(
+                    statement="Possible identity match",
+                    source_name="Unverified directory",
+                    source_url="https://identity.example/company",
+                    confidence="LOW",
+                    fact_or_inference="INFERENCE",
+                )
+            ],
+            buying_signals=[
+                BuyingSignal(signal="ERP modernization", date="2026-11-20", source_url="https://news.example/program", confidence="HIGH"),
+                BuyingSignal(signal="Capital investment", date="2026-11-21", source_url="https://news.example/plant", confidence="HIGH"),
+            ],
+            hiring_signals=[
+                HiringSignal(signal="Engineering expansion", date="2026-11-15", source_url="https://jobs.example/1", confidence="HIGH", current_or_historical="CURRENT"),
+                HiringSignal(signal="PLM hiring", date="2026-11-16", source_url="https://jobs.example/2", confidence="HIGH", current_or_historical="CURRENT"),
+            ],
+        )
+
+        qualification = qualify_company(result, as_of=date(2026, 12, 3))
+
+        self.assertGreaterEqual(qualification.sales_score, 80)
+        self.assertEqual(qualification.sales_action, "RESEARCH FURTHER")
