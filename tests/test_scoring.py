@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 
 from scoring import _opportunity, _overall_opportunity_score, _size_points, _solution, canonical_source_url, qualify_company
-from data import BuyingSignal, CompanyOverview, EngineeringComplexity, Evidence, HiringSignal, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult, TriState
+from data import BuyingSignal, CompanyOverview, Confidence, EngineeringComplexity, Evidence, HiringSignal, LandscapeStatus, Opportunity, PLMLandscapeItem, ResearchResult, TriState
 
 
 class EmployeeRangeScoringTests(unittest.TestCase):
@@ -144,7 +144,7 @@ class VerifiedIdentityReadinessTests(unittest.TestCase):
             overview=CompanyOverview(name="Acme", employee_range="1,000"),
             manufacturing=TriState.YES,
             engineering_rd=TriState.YES,
-            domain_signals={"PLM need indicators": __import__("data").Confidence.LIKELY},
+            domain_signals={"PLM need indicators": Confidence.LIKELY},
             engineering_complexity=EngineeringComplexity(
                 product_complexity=Opportunity.HIGH,
                 engineering_complexity=Opportunity.HIGH,
