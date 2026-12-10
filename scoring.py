@@ -29,11 +29,17 @@ def _has_contact_ready_evidence(result: ResearchResult) -> bool:
     if not target_name.strip() or target_name.strip().casefold() in {"unknown", "n/a", "none"}:
         return False
 
-    identity_sources = {
-        canonical_source_url(item.source_url)
-        for item in result.identity_evidence
-        if canonical_source_url(item.source_url)
-    }
+    identity_sources = set()
+    for item in result.identity_evidence:
+        statement = " ".join(item.statement.split())
+        source_url = canonical_source_url(item.source_url)
+        if (
+            statement
+            and source_url
+            and item.confidence.upper() not in {"UNKNOWN", "LOW"}
+            and item.fact_or_inference.upper() == "FACT"
+        ):
+            identity_sources.add(source_url)
     supported_claims: dict[str, Evidence] = {}
     for item in result.evidence:
         statement = " ".join(item.statement.split()).casefold()
