@@ -137,7 +137,6 @@ class CanonicalSourceUrlTests(unittest.TestCase):
         self.assertEqual(canonical("https://example.com:8443/story"), "https://example.com:8443/story")
 
 
-
 class VerifiedIdentityReadinessTests(unittest.TestCase):
     def test_high_fit_with_unverified_identity_requires_more_research(self):
         result = ResearchResult(
@@ -149,6 +148,9 @@ class VerifiedIdentityReadinessTests(unittest.TestCase):
                 product_complexity=Opportunity.HIGH,
                 engineering_complexity=Opportunity.HIGH,
             ),
+            plm_landscape=[
+                PLMLandscapeItem(system="PLM search", status=LandscapeStatus.NOT_FOUND),
+            ],
             evidence=[
                 Evidence(
                     statement=f"Distinct supported company fact {index}",
